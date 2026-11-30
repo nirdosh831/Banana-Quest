@@ -1,3 +1,4 @@
+// Use a temporary database so tests never touch the real one.
 process.env.DB_PATH = "" + require("os").tmpdir() + "/test-bq.db";
 require("fs").rmSync("" + require("os").tmpdir() + "/test-bq.db", { force: true });
 const realFetch = global.fetch;
@@ -12,10 +13,12 @@ global.fetch = (url, opts) => {
 const app = require(require("path").join(__dirname, "..", "server.js"));
 const assert = require("assert");
 
+// Start the server on a random port and run all checks.
 (async () => {
     const server = app.listen(0);
     const base = "http://localhost:" + server.address().port;
     let cookie = "";
+    // Small helper that remembers the session cookie between requests.
     const call = async (method, path, body) => {
         const r = await realFetch(base + path, { method, redirect: "manual",
             headers: { "Content-Type": "application/json", cookie },
@@ -25,10 +28,12 @@ const assert = require("assert");
         return { status: r.status, j };
     };
 
+    // Puzzle needs a login first.
     assert.equal((await call("GET", "/api/puzzle")).status, 401);
     await call("POST", "/api/auth/register", { username: "tester", password: "password123" });
     assert.equal((await call("POST", "/api/auth/login", { username: "tester", password: "password123" })).status, 200);
 
+    // Correct answer gives points and the solution never reaches the browser.
     await call("POST", "/api/game/start");
     let p = await call("GET", "/api/puzzle");
     assert(!("solution" in p.j), "solution must not leak");
@@ -40,7 +45,7 @@ const assert = require("assert");
 
     // wrong answers reset the streak but do not end the game
     await call("GET", "/api/puzzle");
-    let wrong = await call("POST", "/api/answer", { answer: 999 });
+    let wrong = await call("POST", "/api/answer", { answer: 3 });
     assert.equal(wrong.j.wrong, 1);
     assert.equal(wrong.j.gameOver, false);
     assert.equal(wrong.j.streak, 0);
@@ -60,9 +65,11 @@ const assert = require("assert");
     await call("POST", "/api/game/quit");
     assert.equal((await call("GET", "/api/puzzle")).status, 200);
 
-    // bad input
+    // bad input (must be a whole number between 0 and 10)
     assert.equal((await call("POST", "/api/answer", { answer: "5" })).status, 400);
     assert.equal((await call("POST", "/api/answer", { answer: 1.5 })).status, 400);
+    assert.equal((await call("POST", "/api/answer", { answer: -1 })).status, 400);
+    assert.equal((await call("POST", "/api/answer", { answer: 11 })).status, 400);
 
     console.log("ALL TESTS PASSED");
     require("../database").close();
