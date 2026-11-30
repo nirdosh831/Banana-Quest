@@ -1,7 +1,9 @@
 @charset "UTF-8";
 
+/* Banana Quest theme: dark arcade look with red, gold and cyan. */
 @import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Teko:wght@500;600;700&display=swap");
 
+/* Colors and fonts used across the whole site. */
 :root {
     --ink: #05060a;
     --ink-2: #090b12;
@@ -24,12 +26,14 @@
     --cut: 20px;
 }
 
+/* Reset spacing so every browser starts the same way. */
 * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
 }
 
+/* Page background with glowing gradients and a faint grid. */
 body {
     min-height: 100vh;
     color: var(--ice);
@@ -47,6 +51,7 @@ body {
     font-weight: 500;
 }
 
+/* Scanline and glow overlays for the CRT arcade effect. */
 body::before {
     content: "";
     position: fixed;
@@ -75,6 +80,7 @@ body::after {
     to   { background-position: 0 120%; }
 }
 
+/* Shared button style: cut corners, glow and 3D press effect. */
 button {
     position: relative;
     padding: 9px 30px;
@@ -123,6 +129,7 @@ button:disabled {
     filter: grayscale(0.5);
 }
 
+/* Shared text input style. */
 input {
     width: 100%;
     min-width: 0;
@@ -155,6 +162,7 @@ input:focus {
         inset 0 0 18px rgba(255, 207, 36, 0.1);
 }
 
+/* Hidden text that screen readers can still read. */
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -167,6 +175,7 @@ input:focus {
     border: 0;
 }
 
+/* Big gold gradient titles. */
 .game-container h1,
 .auth-header h1 {
     color: transparent;
@@ -202,6 +211,7 @@ input:focus {
     filter: none;
 }
 
+/* Animations used by the arcade theme. */
 @keyframes title-slam {
     from { opacity: 0; transform: skewX(-6deg) scale(1.55); }
     to   { opacity: 1; transform: skewX(-6deg) scale(1); }
@@ -238,6 +248,7 @@ body:has(.game-container) {
     min-height: 100vh;
 }
 
+/* The main arcade cabinet that holds the game. */
 .game-container {
     --cut: 20px;
 
@@ -304,6 +315,7 @@ body:has(.game-container) {
 
 /* ---------- HUD ---------- */
 
+/* Top status bar: score, streak, time. */
 .hud {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -366,6 +378,7 @@ body:has(.game-container) {
 
 /* ---------- Puzzle monitor ---------- */
 
+/* Screen that shows the puzzle image. */
 .puzzle-section {
     position: relative;
     padding: 12px;
@@ -471,6 +484,7 @@ body:has(.game-container) {
 
 /* ---------- Answer panel ---------- */
 
+/* Answer input and submit button. */
 #answer-form {
     display: flex;
     flex-direction: column;
@@ -605,6 +619,7 @@ body:has(.game-container) {
 
 /* ---------- Action buttons ---------- */
 
+/* Next puzzle and back to dashboard buttons. */
 #new-puzzle-button,
 #dashboard-button {
     width: 100%;
@@ -634,6 +649,7 @@ body:has(.game-container) {
 
 /* ---------- Feedback ticker ---------- */
 
+/* Feedback message under the game. */
 #game-message {
     margin-top: 14px;
     color: var(--ice);
@@ -671,6 +687,7 @@ body:has(.game-container) {
     box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.4), 0 0 18px rgba(255, 59, 88, 0.15);
 }
 
+/* ---------- Login and register pages ---------- */
 body:has(.auth-container) {
     display: flex;
     justify-content: center;
@@ -717,6 +734,7 @@ body:has(.auth-container) {
     letter-spacing: 0.03em;
 }
 
+/* Card that holds the login or register form. */
 .auth-card {
     position: relative;
     padding: 34px 34px 32px;
@@ -939,6 +957,7 @@ body:has(.auth-container) {
     text-align: center;
 }
 
+/* ---------- Game over popup ---------- */
 .overlay {
     position: fixed;
     inset: 0;
@@ -1020,6 +1039,7 @@ body:has(.auth-container) {
     box-shadow: 0 5px 0 var(--red-deep), 0 0 22px rgba(255, 36, 64, 0.32);
 }
 
+/* ---------- Dashboard page ---------- */
 .dashboard-page {
     position: relative;
     min-height: 100vh;
@@ -1304,6 +1324,7 @@ body:has(.auth-container) {
 
 /* ---------- Character-select cards ---------- */
 
+/* Two feature cards on the dashboard. */
 .feature-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1408,6 +1429,7 @@ body:has(.auth-container) {
 
 /* ---------- Move list ---------- */
 
+/* "How to play" steps section. */
 .how-to-play {
     --cut: 20px;
 
@@ -1533,8 +1555,10 @@ body:has(.auth-container) {
     letter-spacing: 6px;
 }
 
+/* Wide screens: put the puzzle and answer side by side. */
 @media (min-width: 740px) {
-    body:has(.game-container) {
+/* ---------- Game screen ---------- */
+body:has(.game-container) {
         padding: 10px 14px;
     }
 

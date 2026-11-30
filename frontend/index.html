@@ -15,12 +15,14 @@
         <h1>🍌 Banana Quest</h1>
         <p>Solve the banana puzzle and test your skills!</p>
 
+        <!-- Score, streak and timer -->
         <section class="hud" aria-label="Game status">
             <div class="hud-item"><span class="hud-label">Score</span><span id="hud-score">0</span></div>
             <div class="hud-item"><span class="hud-label">Streak</span><span id="hud-streak">0</span></div>
             <div class="hud-item"><span class="hud-label">Time</span><span id="hud-timer">0s</span></div>
         </section>
 
+        <!-- Puzzle image loaded from the server -->
         <section class="puzzle-section">
             <h2>Today's Puzzle</h2>
 
@@ -40,6 +42,7 @@
             </div>
         </section>
 
+        <!-- Answer input and on-screen number pad -->
         <form id="answer-form" novalidate>
             <label for="answer-input">Enter your answer:</label>
 
@@ -88,6 +91,7 @@
 
     </main>
 
+    <!-- Game over popup -->
     <div id="game-over" class="overlay" role="dialog" aria-modal="true" aria-labelledby="game-over-title" hidden>
         <div class="overlay-card">
             <h2 id="game-over-title">Game Over</h2>

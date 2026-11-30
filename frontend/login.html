@@ -11,6 +11,7 @@
 
 <body>
 
+    <!-- Login page -->
     <main class="auth-container">
 
         <header class="auth-header">
@@ -98,6 +99,7 @@
     </main>
 
     <script>
+        // Show/hide password buttons.
         document.querySelectorAll(".toggle-password").forEach((button) => {
             button.addEventListener("click", () => {
                 const passwordId = button.dataset.passwordTarget;
@@ -157,6 +159,7 @@
         const loginForm = document.getElementById("login-form");
         const authMessage = document.getElementById("auth-message");
 
+        // Send login details to the server.
         loginForm.addEventListener("submit", async (event) => {
             event.preventDefault();
 

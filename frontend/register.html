@@ -11,6 +11,7 @@
 
 <body>
 
+    <!-- Register page -->
     <main class="auth-container">
 
         <header class="auth-header">
@@ -138,6 +139,7 @@
     </main>
 
     <script>
+        // Show/hide password buttons.
         document.querySelectorAll(".toggle-password").forEach((button) => {
             button.addEventListener("click", () => {
                 const passwordId = button.dataset.passwordTarget;
@@ -197,6 +199,7 @@
         const registerForm = document.getElementById("register-form");
         const authMessage = document.getElementById("auth-message");
 
+        // Create the account and then go to the login page.
         registerForm.addEventListener("submit", async (event) => {
             event.preventDefault();
 

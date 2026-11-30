@@ -12,6 +12,7 @@
     <main class="dashboard-page">
         <div class="dashboard-wrapper">
 
+            <!-- Top bar with logo, player name and logout -->
             <header class="dashboard-header">
                 <div class="dashboard-logo">
                     🍌 Banana <span>Quest</span>
@@ -32,6 +33,7 @@
                 </div>
             </header>
 
+            <!-- Main welcome area with the Start Game button -->
             <section class="hero-section">
                 <div class="hero-content">
                     <div class="hero-label">
@@ -67,6 +69,7 @@
                 </div>
             </section>
 
+            <!-- Two info cards -->
             <section class="feature-grid">
                 <article class="feature-card">
                     <div class="feature-icon" aria-hidden="true">
@@ -97,6 +100,7 @@
                 </article>
             </section>
 
+            <!-- Short instructions -->
             <section class="how-to-play">
                 <h2>How to Play</h2>
 
@@ -132,11 +136,13 @@
     </main>
 
     <script>
+        // Dashboard script: show the player name and handle logout.
         const usernameElement = document.getElementById("username");
         const startGameButton = document.getElementById("start-game-button");
         const logoutButton = document.getElementById("logout-button");
         const dashboardMessage = document.getElementById("dashboard-message");
 
+        // Ask the server who is logged in.
         async function loadPlayer() {
             try {
                 const response = await fetch("/api/auth/me");
@@ -163,10 +169,12 @@
             }
         }
 
+        // Go to the game page.
         startGameButton.addEventListener("click", () => {
             window.location.href = "/game.html";
         });
 
+        // Log out, then return to the login page.
         logoutButton.addEventListener("click", async () => {
             logoutButton.disabled = true;
             logoutButton.textContent = "Logging out...";
