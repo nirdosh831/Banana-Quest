@@ -103,12 +103,14 @@ const MAX_STREAK_BONUS = 50;
 const FAST_SECONDS = 10;
 const MAX_SPEED_BONUS = 50;
 const MIN_POINTS = 10;
+const HINT_PENALTY = 25;
 
 // Create a fresh game state.
 function newGame() {
     return {
         solution: null,
         issuedAt: 0,
+        hintUsed: false,
         score: 0,
         streak: 0,
         bestStreak: 0,
@@ -122,9 +124,10 @@ function newGame() {
 function startPuzzle(game, solution) {
     game.solution = solution;
     game.issuedAt = Date.now();
+    game.hintUsed = false;
 }
 
-// Score = base points + streak bonus + speed bonus.
+// Score = base points + streak bonus + speed bonus (-25 if a hint was used).
 function pointsFor(game, secondsTaken) {
     // game.streak already includes this answer, so the first correct
     // answer in a row gets no streak bonus.
@@ -138,7 +141,9 @@ function pointsFor(game, secondsTaken) {
         Math.round(MAX_SPEED_BONUS * (1 - secondsTaken / FAST_SECONDS))
     );
 
-    return Math.max(MIN_POINTS, BASE_POINTS + streakBonus + speedBonus);
+    const penalty = game.hintUsed ? HINT_PENALTY : 0;
+
+    return Math.max(MIN_POINTS, BASE_POINTS + streakBonus + speedBonus - penalty);
 }
 
 // Check the answer and update score, streak and stats.
@@ -293,6 +298,43 @@ app.post("/api/answer", requireLogin, async (req, res) => {
         res.status(500).json({
             error: "Could not check your answer. Please try again."
         });
+    }
+});
+
+// Build a clue (even/odd and 0-5 or 6-10) without giving the answer.
+function buildHint(solution) {
+    const parity = solution % 2 === 0 ? "even" : "odd";
+    const range = solution <= 5 ? "between 0 and 5" : "between 6 and 10";
+    return `Hint: The answer is an ${parity} number ${range} (-${HINT_PENALTY} pts).`;
+}
+
+// Send one hint per puzzle and mark it used in the session.
+app.post("/api/hint", requireLogin, async (req, res) => {
+    try {
+        const game = getGame(req);
+
+        // Stop if there is no active puzzle.
+        if (game.over || game.solution === null) {
+            return res.status(404).json({
+                error: "No active puzzle was found. Please load a new puzzle."
+            });
+        }
+
+        // Only allow one hint per puzzle.
+        if (game.hintUsed) {
+            return res.status(400).json({
+                error: "You already used the hint for this puzzle."
+            });
+        }
+
+        // Save hintUsed so pointsFor() subtracts 25 points.
+        game.hintUsed = true;
+        await saveSession(req);
+
+        res.json({ hint: buildHint(game.solution) });
+    } catch (error) {
+        console.error("Error generating hint:", error.message);
+        res.status(500).json({ error: "Could not generate a hint." });
     }
 });
 

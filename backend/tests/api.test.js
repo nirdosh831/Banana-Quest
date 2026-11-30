@@ -51,8 +51,13 @@ const assert = require("assert");
     assert.equal(wrong.j.streak, 0);
     assert.equal((await call("GET", "/api/puzzle")).status, 200);
 
-    // hints, stats, and leaderboard were removed
-    assert.equal((await call("POST", "/api/hint")).status, 404);
+    // hint works once per puzzle and resets on the next puzzle
+    let h = await call("POST", "/api/hint");
+    assert.equal(h.status, 200);
+    assert(typeof h.j.hint === "string" && h.j.hint.includes("odd"), "expected hint for 5");
+    assert.equal((await call("POST", "/api/hint")).status, 400);
+
+    // unused endpoints still return 404
     assert.equal((await call("GET", "/api/stats")).status, 404);
     assert.equal((await call("GET", "/api/leaderboard")).status, 404);
 

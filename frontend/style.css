@@ -647,6 +647,15 @@ body:has(.game-container) {
     content: "\25C0\00a0";
 }
 
+#hint-button {
+    width: 100%;
+    margin: 10px 0 0;
+    font-size: 22px;
+    background: linear-gradient(180deg, var(--gold), #c79300 75%);
+    color: var(--ink);
+    box-shadow: 0 5px 0 #664900, 0 0 18px rgba(255, 207, 36, 0.25);
+}
+
 /* ---------- Feedback ticker ---------- */
 
 /* Feedback message under the game. */

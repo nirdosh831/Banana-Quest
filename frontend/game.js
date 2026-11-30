@@ -4,6 +4,7 @@ const puzzleLoading = document.getElementById("puzzle-loading");
 const answerForm = document.getElementById("answer-form");
 const answerInput = document.getElementById("answer-input");
 const nextButton = document.getElementById("new-puzzle-button");
+const hintButton = document.getElementById("hint-button");
 const dashboardButton = document.getElementById("dashboard-button");
 const gameMessage = document.getElementById("game-message");
 
@@ -23,6 +24,7 @@ const submitButton = answerForm.querySelector("button[type='submit']");
 // Simple screen state.
 let puzzleLoaded = false;
 let isCheckingAnswer = false;
+let hintUsed = false;
 let timerId = null;
 let puzzleStart = 0;
 
@@ -56,10 +58,11 @@ function stopTimer() {
     timerId = null;
 }
 
-// Enable or disable the input, numpad and submit button together.
+// Enable or disable the input, numpad, hint and submit button together.
 function setAnswering(enabled) {
     answerInput.disabled = !enabled;
     submitButton.disabled = !enabled;
+    hintButton.disabled = !enabled || hintUsed;
     numpadKeys.forEach((key) => {
         key.disabled = !enabled;
     });
@@ -116,6 +119,7 @@ async function loadPuzzle() {
     puzzleImage.removeAttribute("src");
 
     answerInput.value = "";
+    hintUsed = false;
     setAnswering(false);
     puzzleLoaded = false;
     stopTimer();
@@ -294,6 +298,25 @@ answerForm.addEventListener("submit", async (event) => {
         }
     } finally {
         isCheckingAnswer = false;
+    }
+});
+
+// Ask the server for a hint when the Hint button is clicked.
+hintButton.addEventListener("click", async () => {
+    if (!puzzleLoaded || isCheckingAnswer || hintUsed) {
+        return;
+    }
+
+    // Disable the button right away to prevent double clicks.
+    hintButton.disabled = true;
+
+    try {
+        const result = await request("/api/hint", { method: "POST" });
+        hintUsed = true;
+        showMessage(result.hint, "");
+    } catch (error) {
+        hintButton.disabled = false;
+        showMessage(error.message, "error");
     }
 });
 
