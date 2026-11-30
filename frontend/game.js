@@ -1,3 +1,4 @@
+// Frontend game screen: loads puzzles and sends answers to the server.
 const puzzleImage = document.getElementById("puzzle-image");
 const puzzleLoading = document.getElementById("puzzle-loading");
 const answerForm = document.getElementById("answer-form");
@@ -19,21 +20,25 @@ const numpad = document.getElementById("answer-numpad");
 const numpadKeys = [...numpad.querySelectorAll("button")];
 const submitButton = answerForm.querySelector("button[type='submit']");
 
+// Simple screen state.
 let puzzleLoaded = false;
 let isCheckingAnswer = false;
 let timerId = null;
 let puzzleStart = 0;
 
+// Show feedback text under the game.
 function showMessage(text, type) {
     gameMessage.textContent = text;
     gameMessage.className = type || "";
 }
 
+// Update score and streak in the HUD.
 function updateHud(state) {
     hudScore.textContent = state.score;
     hudStreak.textContent = state.streak;
 }
 
+// Start counting seconds for the current puzzle.
 function startTimer() {
     stopTimer();
     puzzleStart = Date.now();
@@ -45,11 +50,13 @@ function startTimer() {
     }, 250);
 }
 
+// Stop the puzzle timer.
 function stopTimer() {
     clearInterval(timerId);
     timerId = null;
 }
 
+// Enable or disable the input, numpad and submit button together.
 function setAnswering(enabled) {
     answerInput.disabled = !enabled;
     submitButton.disabled = !enabled;
@@ -58,18 +65,21 @@ function setAnswering(enabled) {
     });
 }
 
+// Add one digit to the answer field (answers are 0–10 only).
 function appendDigit(digit) {
-    if (answerInput.value.length >= 10) {
-        return;
-    }
-
     // Avoid awkward leading zeroes like "007".
-    answerInput.value =
+    const next =
         answerInput.value === "0"
             ? digit
             : answerInput.value + digit;
+
+    // Only update if the resulting number is within the allowed range.
+    if (Number(next) >= 0 && Number(next) <= 10) {
+        answerInput.value = next;
+    }
 }
 
+// Handle the Clear and Backspace numpad keys.
 function applyNumpadAction(action) {
     if (action === "clear") {
         answerInput.value = "";
@@ -78,6 +88,7 @@ function applyNumpadAction(action) {
     }
 }
 
+// Fetch helper that throws readable errors from the API response.
 async function request(url, options) {
     const response = await fetch(url, options);
     const data = await response.json().catch(() => ({}));
@@ -92,6 +103,7 @@ async function request(url, options) {
     return data;
 }
 
+// Fetch, show and start a new puzzle.
 async function loadPuzzle() {
     showMessage("", "");
     nextButton.hidden = true;
@@ -151,6 +163,7 @@ async function loadPuzzle() {
     }
 }
 
+// Show the final results popup.
 function showGameOver(state) {
     stopTimer();
     setAnswering(false);
@@ -164,6 +177,7 @@ function showGameOver(state) {
     playAgainButton.focus();
 }
 
+// Ask the server for a fresh game, then load the first puzzle.
 async function startNewGame() {
     try {
         const state = await request("/api/game/start", { method: "POST" });
@@ -176,6 +190,7 @@ async function startNewGame() {
     }
 }
 
+// Numpad clicks: digits, clear and backspace.
 numpad.addEventListener("click", (event) => {
     const key = event.target.closest("button");
 
@@ -193,6 +208,7 @@ numpad.addEventListener("click", (event) => {
     answerInput.focus();
 });
 
+// Keyboard support: numbers, Backspace and Enter.
 document.addEventListener("keydown", (event) => {
     if (!puzzleLoaded || isCheckingAnswer) {
         return;
@@ -219,6 +235,7 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
+// Send the player's answer to the server.
 answerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -235,8 +252,8 @@ answerForm.addEventListener("submit", async (event) => {
 
     const playerAnswer = Number(enteredAnswer);
 
-    if (!Number.isInteger(playerAnswer)) {
-        showMessage("Please enter a valid whole-number answer.", "error");
+    if (!Number.isInteger(playerAnswer) || playerAnswer < 0 || playerAnswer > 10) {
+        showMessage("Answer must be a whole number between 0 and 10.", "error");
         return;
     }
 
@@ -280,12 +297,14 @@ answerForm.addEventListener("submit", async (event) => {
     }
 });
 
+// Load the next puzzle.
 nextButton.addEventListener("click", () => {
     if (!isCheckingAnswer) {
         loadPuzzle();
     }
 });
 
+// Restart after game over.
 playAgainButton.addEventListener("click", startNewGame);
 
 // End the current game before leaving mid-game.
@@ -301,4 +320,5 @@ dashboardButton.addEventListener("click", async () => {
     window.location.href = "/dashboard.html";
 });
 
+// Boot the game screen.
 startNewGame();

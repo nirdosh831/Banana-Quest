@@ -1,3 +1,4 @@
+// Main server: serves the pages and runs the game API.
 const express = require("express");
 const path = require("path");
 const session = require("express-session");
@@ -8,12 +9,14 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const frontendPath = path.join(__dirname, "../frontend");
 
+// Read JSON request bodies.
 app.use(express.json());
 
 if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET) {
     console.warn("WARNING: set SESSION_SECRET before deploying.");
 }
 
+// Store the logged-in player and game state in a cookie session.
 app.use(
     session({
         name: "bananaquest.sid",
@@ -31,6 +34,7 @@ app.use(
     })
 );
 
+// Serve the shared CSS and game script.
 app.get("/style.css", (req, res) => {
     res.sendFile(path.join(frontendPath, "style.css"));
 });
@@ -39,6 +43,7 @@ app.get("/game.js", (req, res) => {
     res.sendFile(path.join(frontendPath, "game.js"));
 });
 
+// Home page: send logged-in players to the dashboard.
 app.get("/", (req, res) => {
     if (req.session.playerId) {
         return res.redirect("/dashboard.html");
@@ -47,6 +52,7 @@ app.get("/", (req, res) => {
     res.sendFile(path.join(frontendPath, "login.html"));
 });
 
+// Login and register pages are hidden from players who are already logged in.
 app.get("/login.html", (req, res) => {
     if (req.session.playerId) {
         return res.redirect("/dashboard.html");
@@ -63,8 +69,10 @@ app.get("/register.html", (req, res) => {
     res.sendFile(path.join(frontendPath, "register.html"));
 });
 
+// All /api/auth routes live in auth.js.
 app.use("/api/auth", authRouter);
 
+// Middleware that blocks access until the player logs in.
 function requireLogin(req, res, next) {
     if (!req.session || !req.session.playerId) {
         if (req.path.startsWith("/api/")) {
@@ -79,6 +87,7 @@ function requireLogin(req, res, next) {
     next();
 }
 
+// Protected pages: only logged-in players can open them.
 app.get("/dashboard.html", requireLogin, (req, res) => {
     res.sendFile(path.join(frontendPath, "dashboard.html"));
 });
@@ -95,6 +104,7 @@ const FAST_SECONDS = 10;
 const MAX_SPEED_BONUS = 50;
 const MIN_POINTS = 10;
 
+// Create a fresh game state.
 function newGame() {
     return {
         solution: null,
@@ -108,11 +118,13 @@ function newGame() {
     };
 }
 
+// Remember the correct answer and start the speed timer.
 function startPuzzle(game, solution) {
     game.solution = solution;
     game.issuedAt = Date.now();
 }
 
+// Score = base points + streak bonus + speed bonus.
 function pointsFor(game, secondsTaken) {
     // game.streak already includes this answer, so the first correct
     // answer in a row gets no streak bonus.
@@ -129,6 +141,7 @@ function pointsFor(game, secondsTaken) {
     return Math.max(MIN_POINTS, BASE_POINTS + streakBonus + speedBonus);
 }
 
+// Check the answer and update score, streak and stats.
 function applyAnswer(game, answer) {
     const secondsTaken = (Date.now() - game.issuedAt) / 1000;
     const isCorrect = answer === game.solution;
@@ -149,6 +162,7 @@ function applyAnswer(game, answer) {
     return isCorrect;
 }
 
+// Build the message shown to the player after an answer.
 function feedbackMessage(isCorrect, pointsEarned, game) {
     if (isCorrect) {
         if (game.streak >= 5) {
@@ -193,6 +207,7 @@ function saveSession(req) {
     });
 }
 
+// Start (or restart) a game for the logged-in player.
 app.post("/api/game/start", requireLogin, async (req, res) => {
     req.session.game = newGame();
 
@@ -205,6 +220,7 @@ app.post("/api/game/start", requireLogin, async (req, res) => {
     }
 });
 
+// Fetch a new puzzle from the Banana API and keep the solution on the server.
 app.get("/api/puzzle", requireLogin, async (req, res) => {
     try {
         const game = getGame(req);
@@ -239,13 +255,14 @@ app.get("/api/puzzle", requireLogin, async (req, res) => {
     }
 });
 
+// Check the player's answer against the stored solution.
 app.post("/api/answer", requireLogin, async (req, res) => {
     try {
         const { answer } = req.body;
 
-        if (!Number.isInteger(answer)) {
+        if (!Number.isInteger(answer) || answer < 0 || answer > 10) {
             return res.status(400).json({
-                error: "Please submit a valid whole-number answer."
+                error: "Answer must be a whole number between 0 and 10."
             });
         }
 
@@ -279,6 +296,7 @@ app.post("/api/answer", requireLogin, async (req, res) => {
     }
 });
 
+// Reset the game when the player leaves the game page.
 app.post("/api/game/quit", requireLogin, async (req, res) => {
     try {
         req.session.game = newGame();
@@ -291,6 +309,7 @@ app.post("/api/game/quit", requireLogin, async (req, res) => {
     }
 });
 
+// Only listen when this file is run directly (tests import the app instead).
 if (require.main === module) {
     app.listen(PORT, () => {
         console.log(`Banana Quest is running at http://localhost:${PORT}`);
