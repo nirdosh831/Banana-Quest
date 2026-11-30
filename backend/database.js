@@ -6,6 +6,7 @@ const databasePath =
     process.env.DB_PATH || path.join(__dirname, "bananaquest.db");
 const db = new Database(databasePath);
 
+// Create the players table on first run.
 db.exec(`
     CREATE TABLE IF NOT EXISTS players (
         id INTEGER PRIMARY KEY AUTOINCREMENT,

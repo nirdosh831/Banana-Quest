@@ -1,9 +1,11 @@
+// Authentication routes: register, login, current user and logout.
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const db = require("./database");
 
 const router = express.Router();
 
+// Create a new player account.
 router.post("/register", (req, res) => {
     const { username, password } = req.body;
 
@@ -34,6 +36,7 @@ router.post("/register", (req, res) => {
     }
 
     try {
+        // Never store the plain password; only store a bcrypt hash.
         const passwordHash = bcrypt.hashSync(password, 10);
 
         db.prepare(`
@@ -45,6 +48,7 @@ router.post("/register", (req, res) => {
             message: "Account created successfully. You can now log in."
         });
     } catch (error) {
+        // The username column is UNIQUE, so this means it is already taken.
         if (
             error.code === "SQLITE_CONSTRAINT_UNIQUE"
         ) {
@@ -61,6 +65,7 @@ router.post("/register", (req, res) => {
     }
 });
 
+// Log in an existing player.
 router.post("/login", (req, res) => {
     const { username, password } = req.body;
 
@@ -132,6 +137,7 @@ router.post("/login", (req, res) => {
     }
 });
 
+// Return the logged-in player's basic info.
 router.get("/me", (req, res) => {
     if (!req.session || !req.session.playerId) {
         return res.status(401).json({
@@ -145,6 +151,7 @@ router.get("/me", (req, res) => {
     });
 });
 
+// Log out and remove the session cookie.
 router.post("/logout", (req, res) => {
     if (!req.session) {
         return res.json({
