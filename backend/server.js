@@ -4,6 +4,7 @@ const path = require("path");
 const session = require("express-session");
 const { getBananaPuzzle } = require("./bananaApi");
 const authRouter = require("./auth");
+const db = require("./database");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -94,6 +95,10 @@ app.get("/dashboard.html", requireLogin, (req, res) => {
 
 app.get("/game.html", requireLogin, (req, res) => {
     res.sendFile(path.join(frontendPath, "index.html"));
+});
+
+app.get("/profile.html", requireLogin, (req, res) => {
+    res.sendFile(path.join(frontendPath, "profile.html"));
 });
 
 // Server-side game rules. The frontend never decides the score.
@@ -286,6 +291,18 @@ app.post("/api/answer", requireLogin, async (req, res) => {
 
         const pointsEarned = game.score - scoreBefore;
 
+        // Save the player's updated score and progress in SQLite.
+        if (isCorrect) {
+            db.prepare(`
+                UPDATE players
+                SET total_score = total_score + ?,
+                    best_score = MAX(best_score, ?),
+                    best_streak = MAX(best_streak, ?),
+                    puzzles_solved = puzzles_solved + 1
+                WHERE id = ?
+            `).run(pointsEarned, game.score, game.bestStreak, req.session.playerId);
+        }
+
         res.json({
             correct: isCorrect,
             pointsEarned,
@@ -335,6 +352,66 @@ app.post("/api/hint", requireLogin, async (req, res) => {
     } catch (error) {
         console.error("Error generating hint:", error.message);
         res.status(500).json({ error: "Could not generate a hint." });
+    }
+});
+
+// Get the logged-in player's profile and saved scores.
+app.get("/api/profile", requireLogin, (req, res) => {
+    try {
+        const player = db.prepare(`
+            SELECT username, best_score, total_score, best_streak, puzzles_solved, created_at
+            FROM players
+            WHERE id = ?
+        `).get(req.session.playerId);
+
+        if (!player) {
+            return res.status(404).json({ error: "Player not found." });
+        }
+
+        res.json(player);
+    } catch (error) {
+        console.error("Error loading profile:", error.message);
+        res.status(500).json({ error: "Could not load your profile." });
+    }
+});
+
+// Let the logged-in player update their own username.
+app.post("/api/profile", requireLogin, async (req, res) => {
+    const { username } = req.body;
+
+    if (typeof username !== "string") {
+        return res.status(400).json({ error: "Username is required." });
+    }
+
+    const cleanUsername = username.trim();
+
+    if (cleanUsername.length < 3 || cleanUsername.length > 30) {
+        return res.status(400).json({
+            error: "Username must contain 3 to 30 characters."
+        });
+    }
+
+    try {
+        db.prepare(`UPDATE players SET username = ? WHERE id = ?`)
+            .run(cleanUsername, req.session.playerId);
+
+        // Keep the session username in sync with the database.
+        req.session.username = cleanUsername;
+        await saveSession(req);
+
+        res.json({
+            message: "Profile updated successfully.",
+            username: cleanUsername
+        });
+    } catch (error) {
+        if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+            return res.status(409).json({
+                error: "That username is already taken."
+            });
+        }
+
+        console.error("Error updating profile:", error.message);
+        res.status(500).json({ error: "Could not update your profile." });
     }
 });
 

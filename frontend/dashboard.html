@@ -26,6 +26,13 @@
 
                     <button
                         type="button"
+                        id="profile-button"
+                        class="dashboard-button">
+                        👤 Profile
+                    </button>
+
+                    <button
+                        type="button"
                         id="logout-button"
                         class="dashboard-button logout-button">
                         Logout
@@ -139,6 +146,7 @@
         // Dashboard script: show the player name and handle logout.
         const usernameElement = document.getElementById("username");
         const startGameButton = document.getElementById("start-game-button");
+        const profileButton = document.getElementById("profile-button");
         const logoutButton = document.getElementById("logout-button");
         const dashboardMessage = document.getElementById("dashboard-message");
 
@@ -172,6 +180,11 @@
         // Go to the game page.
         startGameButton.addEventListener("click", () => {
             window.location.href = "/game.html";
+        });
+
+        // Go to the player profile page.
+        profileButton.addEventListener("click", () => {
+            window.location.href = "/profile.html";
         });
 
         // Log out, then return to the login page.

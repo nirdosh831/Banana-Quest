@@ -57,6 +57,14 @@ const assert = require("assert");
     assert(typeof h.j.hint === "string" && h.j.hint.includes("odd"), "expected hint for 5");
     assert.equal((await call("POST", "/api/hint")).status, 400);
 
+    // profile returns saved score and allows updating username
+    let prof = await call("GET", "/api/profile");
+    assert.equal(prof.status, 200);
+    assert(prof.j.total_score >= 100 && prof.j.puzzles_solved >= 1, "expected saved score");
+    let upd = await call("POST", "/api/profile", { username: "tester_updated" });
+    assert.equal(upd.status, 200);
+    assert.equal((await call("GET", "/api/profile")).j.username, "tester_updated");
+
     // unused endpoints still return 404
     assert.equal((await call("GET", "/api/stats")).status, 404);
     assert.equal((await call("GET", "/api/leaderboard")).status, 404);

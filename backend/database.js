@@ -12,9 +12,20 @@ db.exec(`
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT NOT NULL UNIQUE,
         password_hash TEXT NOT NULL,
+        best_score INTEGER DEFAULT 0,
+        total_score INTEGER DEFAULT 0,
+        best_streak INTEGER DEFAULT 0,
+        puzzles_solved INTEGER DEFAULT 0,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 `);
+
+// Add score columns if the database was created earlier.
+for (const col of ["best_score", "total_score", "best_streak", "puzzles_solved"]) {
+    try {
+        db.exec(`ALTER TABLE players ADD COLUMN ${col} INTEGER DEFAULT 0`);
+    } catch {}
+}
 
 console.log("SQLite database connected successfully.");
 

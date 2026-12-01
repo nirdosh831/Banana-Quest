@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile | Banana Quest</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <main class="auth-container">
+        <header class="auth-header">
+            <h1>🍌 Player Profile</h1>
+            <p>View your saved scores and manage your account.</p>
+        </header>
+
+        <section class="auth-card">
+            <h2>Your Progress</h2>
+            <p id="member-since">Loading profile...</p>
+
+            <!-- Saved scores from SQLite -->
+            <div class="hud" style="margin-bottom: 20px;">
+                <div class="hud-item">
+                    <span class="hud-label">Best Score</span>
+                    <span id="best-score">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">Total Score</span>
+                    <span id="total-score">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">Best Streak</span>
+                    <span id="best-streak">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">Solved</span>
+                    <span id="puzzles-solved">0</span>
+                </div>
+            </div>
+
+            <!-- Form to update the player's username -->
+            <form id="profile-form">
+                <label for="profile-username">Username</label>
+                <input
+                    type="text"
+                    id="profile-username"
+                    minlength="3"
+                    maxlength="30"
+                    required
+                >
+                <button type="submit">Save Username</button>
+            </form>
+
+            <button type="button" id="dashboard-button" style="margin-top: 12px;">
+                Back to Dashboard
+            </button>
+
+            <p id="profile-message" role="status" aria-live="polite" style="margin-top: 14px;"></p>
+        </section>
+    </main>
+
+    <script>
+        const bestScoreEl = document.getElementById("best-score");
+        const totalScoreEl = document.getElementById("total-score");
+        const bestStreakEl = document.getElementById("best-streak");
+        const puzzlesSolvedEl = document.getElementById("puzzles-solved");
+        const memberSinceEl = document.getElementById("member-since");
+        const profileForm = document.getElementById("profile-form");
+        const usernameInput = document.getElementById("profile-username");
+        const profileMessage = document.getElementById("profile-message");
+        const dashboardButton = document.getElementById("dashboard-button");
+
+        // Load the logged-in player's saved profile from the server.
+        async function loadProfile() {
+            try {
+                const response = await fetch("/api/profile");
+
+                if (response.status === 401) {
+                    window.location.replace("/login.html");
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Could not load profile.");
+                }
+
+                usernameInput.value = data.username;
+                bestScoreEl.textContent = data.best_score;
+                totalScoreEl.textContent = data.total_score;
+                bestStreakEl.textContent = data.best_streak;
+                puzzlesSolvedEl.textContent = data.puzzles_solved;
+                memberSinceEl.textContent = "Player: " + data.username;
+            } catch (error) {
+                profileMessage.textContent = error.message;
+                profileMessage.className = "error";
+            }
+        }
+
+        // Save the updated username when the form is submitted.
+        profileForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            profileMessage.textContent = "Saving...";
+            profileMessage.className = "";
+
+            try {
+                const response = await fetch("/api/profile", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username: usernameInput.value.trim() })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Could not update profile.");
+                }
+
+                memberSinceEl.textContent = "Player: " + data.username;
+                profileMessage.textContent = data.message;
+                profileMessage.className = "success";
+            } catch (error) {
+                profileMessage.textContent = error.message;
+                profileMessage.className = "error";
+            }
+        });
+
+        // Return to the dashboard page.
+        dashboardButton.addEventListener("click", () => {
+            window.location.href = "/dashboard.html";
+        });
+
+        loadProfile();
+    </script>
+</body>
+</html>
