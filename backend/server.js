@@ -1,4 +1,4 @@
-// Main server: serves the pages and runs the game API.
+// Main Express server: serves frontend pages and handles game and profile APIs.
 const express = require("express");
 const path = require("path");
 const session = require("express-session");
@@ -10,14 +10,14 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const frontendPath = path.join(__dirname, "../frontend");
 
-// Read JSON request bodies.
+// Parse incoming JSON request bodies.
 app.use(express.json());
 
 if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET) {
     console.warn("WARNING: set SESSION_SECRET before deploying.");
 }
 
-// Store the logged-in player and game state in a cookie session.
+// Configure cookie-based sessions (httpOnly blocks JS access, maxAge is 1 hour).
 app.use(
     session({
         name: "bananaquest.sid",
@@ -73,9 +73,10 @@ app.get("/register.html", (req, res) => {
 // All /api/auth routes live in auth.js.
 app.use("/api/auth", authRouter);
 
-// Middleware that blocks access until the player logs in.
+// Middleware that blocks access unless a valid login session exists.
 function requireLogin(req, res, next) {
     if (!req.session || !req.session.playerId) {
+        // Return 401 JSON for API requests, or redirect browser pages to login.
         if (req.path.startsWith("/api/")) {
             return res.status(401).json({
                 error: "Please log in to continue."
@@ -235,7 +236,7 @@ app.get("/api/puzzle", requireLogin, async (req, res) => {
     try {
         const game = getGame(req);
 
-        // A finished game needs a restart before more puzzles are served.
+        // Stop if the current game has already ended.
         if (game.over) {
             return res.status(409).json({
                 error: "Game over. Start a new game to keep playing.",
@@ -243,12 +244,14 @@ app.get("/api/puzzle", requireLogin, async (req, res) => {
             });
         }
 
+        // Request the puzzle from the external Banana API via bananaApi.js.
         const puzzle = await getBananaPuzzle();
 
         if (!Number.isInteger(puzzle.solution)) {
             throw new Error("The Banana API returned an invalid solution.");
         }
 
+        // Store the solution in the session and send only the image URL to the browser.
         startPuzzle(game, puzzle.solution);
         await saveSession(req);
 
@@ -270,6 +273,7 @@ app.post("/api/answer", requireLogin, async (req, res) => {
     try {
         const { answer } = req.body;
 
+        // Only accept whole numbers from 0 to 10.
         if (!Number.isInteger(answer) || answer < 0 || answer > 10) {
             return res.status(400).json({
                 error: "Answer must be a whole number between 0 and 10."
@@ -278,12 +282,14 @@ app.post("/api/answer", requireLogin, async (req, res) => {
 
         const game = getGame(req);
 
+        // Make sure there is an active unanswered puzzle in this session.
         if (game.over || game.solution === null) {
             return res.status(404).json({
                 error: "No active puzzle was found. Please load a new puzzle."
             });
         }
 
+        // Compare the answer, update score/streak, and save the session.
         const scoreBefore = game.score;
         const isCorrect = applyAnswer(game, answer);
 
@@ -291,7 +297,7 @@ app.post("/api/answer", requireLogin, async (req, res) => {
 
         const pointsEarned = game.score - scoreBefore;
 
-        // Save the player's updated score and progress in SQLite.
+        // Update the player's saved stats in SQLite when the answer is correct.
         if (isCorrect) {
             db.prepare(`
                 UPDATE players
@@ -355,7 +361,7 @@ app.post("/api/hint", requireLogin, async (req, res) => {
     }
 });
 
-// Get the logged-in player's profile and saved scores.
+// Get the logged-in player's profile and saved scores using their session ID.
 app.get("/api/profile", requireLogin, (req, res) => {
     try {
         const player = db.prepare(`
@@ -383,6 +389,7 @@ app.post("/api/profile", requireLogin, async (req, res) => {
         return res.status(400).json({ error: "Username is required." });
     }
 
+    // Trim spaces and check the username length before updating.
     const cleanUsername = username.trim();
 
     if (cleanUsername.length < 3 || cleanUsername.length > 30) {
@@ -392,6 +399,7 @@ app.post("/api/profile", requireLogin, async (req, res) => {
     }
 
     try {
+        // Update only the row matching the logged-in player's session ID.
         db.prepare(`UPDATE players SET username = ? WHERE id = ?`)
             .run(cleanUsername, req.session.playerId);
 
@@ -404,6 +412,7 @@ app.post("/api/profile", requireLogin, async (req, res) => {
             username: cleanUsername
         });
     } catch (error) {
+        // Return 409 if another player already has that username.
         if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
             return res.status(409).json({
                 error: "That username is already taken."

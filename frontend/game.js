@@ -125,6 +125,7 @@ async function loadPuzzle() {
     stopTimer();
 
     try {
+        // Request a new puzzle URL from the backend (solution stays on the server).
         const puzzle = await request("/api/puzzle");
         updateHud(puzzle);
 
@@ -132,7 +133,7 @@ async function loadPuzzle() {
             throw new Error("The API did not return a puzzle image URL.");
         }
 
-        // Wait for the image to load before starting the timer and answers.
+        // Wait for the puzzle image to finish loading before starting the timer.
         await new Promise((resolve, reject) => {
             puzzleImage.onload = resolve;
             puzzleImage.onerror = () =>
@@ -140,6 +141,7 @@ async function loadPuzzle() {
             puzzleImage.src = puzzle.question;
         });
 
+        // Show the image and enable answering.
         puzzleImage.hidden = false;
         puzzleImage.style.display = "block";
         puzzleLoading.hidden = true;
@@ -194,7 +196,7 @@ async function startNewGame() {
     }
 }
 
-// Numpad clicks: digits, clear and backspace.
+// Handle clicks on the on-screen number pad (digits, Clear, and Backspace).
 numpad.addEventListener("click", (event) => {
     const key = event.target.closest("button");
 
@@ -208,11 +210,11 @@ numpad.addEventListener("click", (event) => {
         applyNumpadAction(key.dataset.action);
     }
 
-    // Keep focus on the input so Enter still submits.
+    // Keep focus on the input so pressing Enter still submits.
     answerInput.focus();
 });
 
-// Keyboard support: numbers, Backspace and Enter.
+// Handle keyboard input for digits 0-9, Backspace, and Enter.
 document.addEventListener("keydown", (event) => {
     if (!puzzleLoaded || isCheckingAnswer) {
         return;
@@ -222,7 +224,7 @@ document.addEventListener("keydown", (event) => {
         return;
     }
 
-    // Only take over keys when the player is not using another control.
+    // Ignore keystrokes if the player is focused on another button.
     if (event.target !== answerInput && event.target !== document.body) {
         return;
     }
@@ -239,8 +241,9 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
-// Send the player's answer to the server.
+// Handle form submission and send the player's answer to POST /api/answer.
 answerForm.addEventListener("submit", async (event) => {
+    // Stop the browser from reloading the page on submit.
     event.preventDefault();
 
     if (!puzzleLoaded || isCheckingAnswer) {
@@ -256,11 +259,13 @@ answerForm.addEventListener("submit", async (event) => {
 
     const playerAnswer = Number(enteredAnswer);
 
+    // Check that the answer is a whole number from 0 to 10 before sending.
     if (!Number.isInteger(playerAnswer) || playerAnswer < 0 || playerAnswer > 10) {
         showMessage("Answer must be a whole number between 0 and 10.", "error");
         return;
     }
 
+    // Lock controls while waiting for the server response.
     isCheckingAnswer = true;
     setAnswering(false);
     showMessage("Checking your answer...", "");
@@ -272,6 +277,7 @@ answerForm.addEventListener("submit", async (event) => {
             body: JSON.stringify({ answer: playerAnswer })
         });
 
+        // Stop the timer and update the score and streak in the HUD.
         stopTimer();
         puzzleLoaded = false;
         updateHud(result);
