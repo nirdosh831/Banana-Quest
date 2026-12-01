@@ -1,14 +1,15 @@
-// Authentication routes: register, login, current user and logout.
+// Routes for player registration, login, session check, and logout.
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const db = require("./database");
 
 const router = express.Router();
 
-// Create a new player account.
+// Register a new player account.
 router.post("/register", (req, res) => {
     const { username, password } = req.body;
 
+    // Make sure both fields were sent as text.
     if (
         typeof username !== "string" ||
         typeof password !== "string"
@@ -18,6 +19,7 @@ router.post("/register", (req, res) => {
         });
     }
 
+    // Remove extra spaces around the username and check its length.
     const cleanUsername = username.trim();
 
     if (
@@ -36,9 +38,10 @@ router.post("/register", (req, res) => {
     }
 
     try {
-        // Never store the plain password; only store a bcrypt hash.
+        // Hash the password with 10 salt rounds so the plain password is never saved.
         const passwordHash = bcrypt.hashSync(password, 10);
 
+        // Save the new player into the SQLite players table.
         db.prepare(`
             INSERT INTO players (username, password_hash)
             VALUES (?, ?)
@@ -48,7 +51,7 @@ router.post("/register", (req, res) => {
             message: "Account created successfully. You can now log in."
         });
     } catch (error) {
-        // The username column is UNIQUE, so this means it is already taken.
+        // Return 409 if the username already exists in the database.
         if (
             error.code === "SQLITE_CONSTRAINT_UNIQUE"
         ) {
@@ -65,7 +68,7 @@ router.post("/register", (req, res) => {
     }
 });
 
-// Log in an existing player.
+// Log in an existing player and start a session.
 router.post("/login", (req, res) => {
     const { username, password } = req.body;
 
@@ -81,13 +84,14 @@ router.post("/login", (req, res) => {
     }
 
     try {
+        // Look up the player record by username.
         const player = db.prepare(`
             SELECT id, username, password_hash
             FROM players
             WHERE username = ?
         `).get(username.trim());
 
-        // Do not reveal whether the username or password was incorrect.
+        // Compare the entered password with the stored hash (same error for either mistake).
         if (
             !player ||
             !bcrypt.compareSync(password, player.password_hash)
@@ -97,7 +101,7 @@ router.post("/login", (req, res) => {
             });
         }
 
-        // Regenerate the session ID after successful login.
+        // Create a fresh session ID on login to prevent session fixation.
         req.session.regenerate((error) => {
             if (error) {
                 console.error("Session error:", error.message);
@@ -107,9 +111,11 @@ router.post("/login", (req, res) => {
                 });
             }
 
+            // Store the player's ID and username inside the server session.
             req.session.playerId = player.id;
             req.session.username = player.username;
 
+            // Save the session before sending the login response.
             req.session.save((saveError) => {
                 if (saveError) {
                     console.error(
@@ -137,7 +143,7 @@ router.post("/login", (req, res) => {
     }
 });
 
-// Return the logged-in player's basic info.
+// Return the current logged-in player's info from their session.
 router.get("/me", (req, res) => {
     if (!req.session || !req.session.playerId) {
         return res.status(401).json({
@@ -151,7 +157,7 @@ router.get("/me", (req, res) => {
     });
 });
 
-// Log out and remove the session cookie.
+// Destroy the server session and clear the session cookie.
 router.post("/logout", (req, res) => {
     if (!req.session) {
         return res.json({
@@ -170,6 +176,7 @@ router.post("/logout", (req, res) => {
             });
         }
 
+        // Remove the session cookie from the browser.
         res.clearCookie("bananaquest.sid", {
             httpOnly: true,
             sameSite: "lax",
@@ -182,4 +189,4 @@ router.post("/logout", (req, res) => {
     });
 });
 
-module.exports = router;
+module.exports = router;
