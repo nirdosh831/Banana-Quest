@@ -68,7 +68,7 @@ function setAnswering(enabled) {
     });
 }
 
-// Add one digit to the answer field (answers are 0–10 only).
+// Add one digit to the answer field (single-digit answers 0–9 only).
 function appendDigit(digit) {
     // Avoid awkward leading zeroes like "007".
     const next =
@@ -76,8 +76,8 @@ function appendDigit(digit) {
             ? digit
             : answerInput.value + digit;
 
-    // Only update if the resulting number is within the allowed range.
-    if (Number(next) >= 0 && Number(next) <= 10) {
+    // Only update if the resulting number is a single digit (0–9).
+    if (Number(next) >= 0 && Number(next) <= 9) {
         answerInput.value = next;
     }
 }
@@ -259,9 +259,9 @@ answerForm.addEventListener("submit", async (event) => {
 
     const playerAnswer = Number(enteredAnswer);
 
-    // Check that the answer is a whole number from 0 to 10 before sending.
-    if (!Number.isInteger(playerAnswer) || playerAnswer < 0 || playerAnswer > 10) {
-        showMessage("Answer must be a whole number between 0 and 10.", "error");
+    // Check that the answer is a single digit from 0 to 9 before sending.
+    if (!Number.isInteger(playerAnswer) || playerAnswer < 0 || playerAnswer > 9) {
+        showMessage("Answer must be a single digit between 0 and 9.", "error");
         return;
     }
 

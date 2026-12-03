@@ -80,11 +80,11 @@ const assert = require("assert");
     await call("POST", "/api/game/quit");
     assert.equal((await call("GET", "/api/puzzle")).status, 200);
 
-    // Reject invalid answers: strings, decimals, negative numbers, and numbers above 10.
+    // Reject invalid answers: strings, decimals, negative numbers, and numbers above 9.
     assert.equal((await call("POST", "/api/answer", { answer: "5" })).status, 400);
     assert.equal((await call("POST", "/api/answer", { answer: 1.5 })).status, 400);
     assert.equal((await call("POST", "/api/answer", { answer: -1 })).status, 400);
-    assert.equal((await call("POST", "/api/answer", { answer: 11 })).status, 400);
+    assert.equal((await call("POST", "/api/answer", { answer: 10 })).status, 400);
 
     // Print success and cleanly close the SQLite database and HTTP server.
     console.log("ALL TESTS PASSED");

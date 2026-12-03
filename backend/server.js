@@ -273,10 +273,10 @@ app.post("/api/answer", requireLogin, async (req, res) => {
     try {
         const { answer } = req.body;
 
-        // Only accept whole numbers from 0 to 10.
-        if (!Number.isInteger(answer) || answer < 0 || answer > 10) {
+        // Only accept single-digit whole numbers from 0 to 9.
+        if (!Number.isInteger(answer) || answer < 0 || answer > 9) {
             return res.status(400).json({
-                error: "Answer must be a whole number between 0 and 10."
+                error: "Answer must be a single digit between 0 and 9."
             });
         }
 
@@ -324,10 +324,10 @@ app.post("/api/answer", requireLogin, async (req, res) => {
     }
 });
 
-// Build a clue (even/odd and 0-5 or 6-10) without giving the answer.
+// Build a clue (even/odd and 0-4 or 5-9) without giving the answer.
 function buildHint(solution) {
     const parity = solution % 2 === 0 ? "even" : "odd";
-    const range = solution <= 5 ? "between 0 and 5" : "between 6 and 10";
+    const range = solution <= 4 ? "between 0 and 4" : "between 5 and 9";
     return `Hint: The answer is an ${parity} number ${range} (-${HINT_PENALTY} pts).`;
 }
 
