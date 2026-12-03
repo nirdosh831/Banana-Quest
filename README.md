@@ -30,11 +30,11 @@ npm start
 
 Open `http://localhost:3000` in your browser.
 
-To run the automated API tests:
+## References
+- **Banana API:** [Marc Conrad — Banana API](https://marcconrad.com/uob/banana/doc.php)
+- **Packages:** `express`, `express-session`, `bcryptjs`, `better-sqlite3`
+- **AI Assistance:** Generative AI was used to assist with code structure, debugging, tests, and comments. All code was reviewed and tested by me.
 
-```bash
-cd backend
-npm test
-```
+
 
 
